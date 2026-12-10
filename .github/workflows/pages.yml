@@ -38,7 +38,8 @@ jobs:
         id: v64-cache
         with:
           path: ${{ runner.temp }}/consoled-v64-assets
-          key: v64-assets-${{ runner.os }}-${{ hashFiles('demo/build-site.sh') }}
+          key: v64-assets-${{ runner.os }}-${{ hashFiles('demo/build-site.sh', 'demo/v64-initrd.patch') }}
+          restore-keys: v64-assets-${{ runner.os }}-
       - name: Assemble static site
         env:
           RUSTUP_TOOLCHAIN: stable

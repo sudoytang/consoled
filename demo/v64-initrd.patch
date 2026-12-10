@@ -1,0 +1,11 @@
+diff --git a/src/kernel.js b/src/kernel.js
+--- a/src/kernel.js
++++ b/src/kernel.js
+@@ -48,4 +48,3 @@
+-    // Put the initrd at the 64 MB boundary. This means the minimum memory size
+-    // is 64 MB plus the size of the initrd.
+-    // Note: If set too low, kernel may fail to load the initrd with "invalid magic at start of compressed archive"
+-    const INITRD_ADDRESS = 64 << 20;
++    // Leave room for Debian's x86-64 kernel boot workspace (16 MiB + 63.6 MiB)
++    // before placing the initrd. This demo has 512 MiB of guest RAM.
++    const INITRD_ADDRESS = 128 << 20;
