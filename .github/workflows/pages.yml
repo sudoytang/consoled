@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, experiment/v64]
   workflow_dispatch:
 
 permissions:
@@ -23,19 +23,22 @@ jobs:
         with:
           context: .
           file: demo/guest/Dockerfile
-          platforms: linux/386
+          platforms: linux/amd64
           tags: consoled-demo-guest
           load: true
           provenance: false
-          cache-from: type=gha,scope=browser-demo-guest
-          cache-to: type=gha,scope=browser-demo-guest,mode=max
-      - name: Assemble static site
-        env:
-          CONSOLED_GUEST_IMAGE: consoled-demo-guest
-        run: demo/build-site.sh
+          cache-from: type=gha,scope=browser-demo-v64-guest
+          cache-to: type=gha,scope=browser-demo-v64-guest,mode=max
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Set up the v64 compiler
+        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - name: Assemble static site
+        env:
+          RUSTUP_TOOLCHAIN: stable
+          CONSOLED_GUEST_IMAGE: consoled-demo-guest
+        run: demo/build-site.sh
       - name: Verify the deployed layout in Chromium
         run: |
           browser_deps="$RUNNER_TEMP/consoled-browser"
@@ -50,6 +53,12 @@ jobs:
             sleep 1
           done
           NODE_PATH="$browser_deps/node_modules" node demo/browser-smoke.cjs http://127.0.0.1:8000/consoled/
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/experiment/v64'
+        with:
+          name: consoled-v64-site
+          path: dist
+          include-hidden-files: true
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:
