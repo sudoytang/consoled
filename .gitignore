@@ -3,3 +3,4 @@
 *.key
 .idea/
 .vscode/
+/dist/

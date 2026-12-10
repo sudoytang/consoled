@@ -12,6 +12,10 @@ pub enum Role {
     Listener,
     Monitor,
     Child,
+    #[cfg(feature = "browser-demo")]
+    LocalMonitor,
+    #[cfg(feature = "browser-demo")]
+    LocalChild,
 }
 
 #[derive(Debug, Clone, Parser)]
