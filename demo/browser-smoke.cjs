@@ -23,6 +23,7 @@ async function main() {
 
   const rows = ".xterm-rows";
   const screen = page.locator(rows);
+  const controls = page.getByRole("region", { name: "Demo controls" });
   const prompt = /demo@consoled:[^$]*\$/;
   async function see(text, timeout = 30000) {
     await page.waitForFunction(({ rows, pattern }) =>
@@ -54,6 +55,7 @@ async function main() {
     assert.equal(page.url(), new URL("demo/", url).href);
     assert.equal(await page.locator("main").count(), 0, "demo should open directly to the terminal");
     await login();
+    assert.equal(await controls.count(), 0, "controls should be hidden during the session");
     await type("uname -a; id; tty");
     await see(/Linux consoled.*i686 GNU\/Linux/);
     await see(/uid=1000\(demo\)/);
@@ -84,6 +86,10 @@ async function main() {
     await type("test -f ~/consoled-test && printf 'STATE_%s_END\\n' KEPT");
     await see(/STATE_KEPT_END/);
 
+    await page.keyboard.press("Control+Alt+Shift+d");
+    await page.getByRole("button", { name: "Close controls" }).click();
+    assert.equal(await controls.count(), 0, "closing controls should return to the full terminal");
+    await page.keyboard.press("Control+Alt+Shift+d");
     await page.getByRole("button", { name: "Reset VM" }).click();
     await login();
     await type("test ! -e ~/consoled-test && printf 'RESET_%s_END\\n' CLEAN");
