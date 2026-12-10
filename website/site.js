@@ -4,7 +4,7 @@ const start = document.getElementById("start");
 const reset = document.getElementById("reset");
 const status = document.getElementById("status");
 const fullscreen = document.getElementById("fullscreen");
-const panel = document.querySelector(".console");
+const panel = document.documentElement;
 let vm;
 let serial;
 let terminal;
@@ -36,7 +36,7 @@ async function boot() {
   start.disabled = true;
   reset.disabled = true;
   hadSession = false;
-  start.textContent = "Start Demo";
+  start.hidden = true;
   status.textContent = "Loading emulator…";
   serial?.destroy();
   terminal ??= window.Consoled.attachConsole(document.getElementById("terminal"),
@@ -83,6 +83,7 @@ async function boot() {
         status.textContent = "Ready to reconnect";
         start.textContent = "Reconnect";
         start.disabled = false;
+        start.hidden = false;
       }
     });
   } catch (error) {
@@ -95,6 +96,7 @@ async function boot() {
     status.textContent = message;
     start.textContent = "Retry";
     start.disabled = false;
+    start.hidden = false;
     hadSession = false;
   }
 }
@@ -102,6 +104,7 @@ async function boot() {
 start.addEventListener("click", () => {
   if (hadSession && serial) {
     start.disabled = true;
+    start.hidden = true;
     terminal.attach(serial);
   } else {
     boot();
@@ -119,3 +122,5 @@ if (panel.requestFullscreen) {
     }
   });
 }
+
+boot();
