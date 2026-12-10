@@ -61,7 +61,6 @@ def spawn_session():
         process = subprocess.Popen([
             "/usr/local/sbin/consoled", "--internal-role", "local-monitor",
             "--client-fd", str(monitor.fileno()), "--cert", "/unused", "--key", "/unused",
-            "--no-seccomp",
         ], pass_fds=(monitor.fileno(),))
     except BaseException:
         bridge.close()
