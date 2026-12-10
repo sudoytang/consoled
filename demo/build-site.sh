@@ -25,13 +25,20 @@ cp frontend/vendor/{xterm.js,xterm-addon-fit.js,xterm.css,LICENSE.xterm,LICENSE.
 touch "$output/.nojekyll"
 
 v64_revision=0937c5bde65f49e890de740040a76f2d5d80faea
-git init -q "$work/v64"
-git -C "$work/v64" fetch --quiet --depth 1 https://github.com/speedyHKjournalist/v64.git "$v64_revision"
-git -C "$work/v64" checkout --quiet --detach FETCH_HEAD
-make -C "$work/v64" -j2 build/libv86.mjs build/v86.wasm build/v86-fallback.wasm
-cp "$work/v64/build/"{libv86.mjs,v86.wasm,v86-fallback.wasm,v86-bochs-vga.js} "$output/vm/"
-cp "$work/v64/bios/"{seabios.bin,vgabios.bin} "$output/vm/"
-cp "$work/v64/LICENSE" "$output/vm/LICENSE.v64"
+v64_assets=${CONSOLED_V64_ASSETS:-"$work/v64-assets"}
+if [[ ! -f "$v64_assets/$v64_revision/libv86.mjs" ]]; then
+    git init -q "$work/v64"
+    git -C "$work/v64" fetch --quiet --depth 1 https://github.com/speedyHKjournalist/v64.git "$v64_revision"
+    git -C "$work/v64" checkout --quiet --detach FETCH_HEAD
+    make -C "$work/v64" -j2 DEVICE_PLUGINS=build/v86-bochs-vga.js \
+        build/libv86.mjs build/v86.wasm build/v86-fallback.wasm
+    mkdir -p "$v64_assets/$v64_revision"
+    cp "$work/v64/build/"{v86.wasm,v86-fallback.wasm,v86-bochs-vga.js} "$v64_assets/$v64_revision/"
+    cp "$work/v64/bios/"{seabios.bin,vgabios.bin} "$v64_assets/$v64_revision/"
+    cp "$work/v64/LICENSE" "$v64_assets/$v64_revision/LICENSE.v64"
+    cp "$work/v64/build/libv86.mjs" "$v64_assets/$v64_revision/"
+fi
+cp "$v64_assets/$v64_revision/"* "$output/vm/"
 kernel=pool/main/l/linux-signed-amd64/linux-image-6.1.0-50-amd64_6.1.176-1_amd64.deb
 kernel_digest=7b5597492a0a65aee61985a492e6bcc3f2cde830072a0e3b3d8c7e1b90279bd3
 fetch "https://deb.debian.org/debian/$kernel" "$kernel_digest" "$work/kernel.deb" ||
