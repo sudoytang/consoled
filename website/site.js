@@ -4,6 +4,8 @@ const start = document.getElementById("start");
 const reset = document.getElementById("reset");
 const status = document.getElementById("status");
 const fullscreen = document.getElementById("fullscreen");
+const controls = document.getElementById("demo-controls");
+const dismiss = document.getElementById("dismiss");
 const panel = document.documentElement;
 let vm;
 let serial;
@@ -30,6 +32,22 @@ function asset(name) {
   return new URL("./vm/" + name, import.meta.url).href;
 }
 
+function showStatus(value) {
+  status.textContent = value;
+  controls.hidden = value === "Connected";
+  dismiss.hidden = controls.hidden || !serial?.open;
+}
+
+function connect() {
+  terminal.writeln("Demo login: demo / demo  |  Ctrl+Alt+Shift+D: demo controls");
+  terminal.attach(serial);
+}
+
+function hideControls() {
+  controls.hidden = true;
+  terminal.focus();
+}
+
 async function boot() {
   const attempt = ++generation;
   clearTimeout(bootTimer);
@@ -37,10 +55,10 @@ async function boot() {
   reset.disabled = true;
   hadSession = false;
   start.hidden = true;
-  status.textContent = "Loading emulator…";
   serial?.destroy();
+  showStatus("Loading emulator…");
   terminal ??= window.Consoled.attachConsole(document.getElementById("terminal"),
-    value => { status.textContent = value; });
+    showStatus);
   terminal.reset();
   const previous = vm;
   vm = undefined;
@@ -78,9 +96,9 @@ async function boot() {
       if (attempt !== generation) return;
       if (!hadSession) {
         hadSession = true;
-        terminal.attach(serial);
+        connect();
       } else {
-        status.textContent = "Ready to reconnect";
+        showStatus("Ready to reconnect");
         start.textContent = "Reconnect";
         start.disabled = false;
         start.hidden = false;
@@ -93,7 +111,7 @@ async function boot() {
   function fail(message) {
     if (attempt !== generation) return;
     clearTimeout(bootTimer);
-    status.textContent = message;
+    showStatus(message);
     start.textContent = "Retry";
     start.disabled = false;
     start.hidden = false;
@@ -105,12 +123,26 @@ start.addEventListener("click", () => {
   if (hadSession && serial) {
     start.disabled = true;
     start.hidden = true;
-    terminal.attach(serial);
+    connect();
   } else {
     boot();
   }
 });
 reset.addEventListener("click", boot);
+dismiss.addEventListener("click", hideControls);
+window.addEventListener("keydown", event => {
+  if (!serial?.open || event.repeat || event.code !== "KeyD" ||
+      !event.ctrlKey || !event.altKey || !event.shiftKey || event.metaKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (controls.hidden) {
+    controls.hidden = false;
+    dismiss.hidden = false;
+    dismiss.focus();
+  } else {
+    hideControls();
+  }
+}, { capture: true });
 if (panel.requestFullscreen) {
   fullscreen.hidden = false;
   fullscreen.addEventListener("click", async () => {

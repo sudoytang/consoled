@@ -1,31 +1,27 @@
-body {
-  display: flex;
-  flex-direction: column;
-  color: #e6e6e6;
-  font: .8rem/1.4 system-ui, sans-serif;
-}
-
-#terminal {
-  position: relative;
-  inset: auto;
-  flex: 1;
-  min-height: 0;
-}
-
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem 1rem;
-  padding: .35rem .65rem;
+#demo-controls {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid #555;
+  border-radius: .5rem;
   background: #171717;
-  border-top: 1px solid #333;
+  color: #e6e6e6;
+  font: .875rem/1.4 system-ui, sans-serif;
 }
 
-#status {
-  margin-inline-end: auto;
+#demo-controls span {
+  display: block;
+  margin-bottom: .5rem;
 }
 
-button {
+#demo-controls button {
   font: inherit;
 }

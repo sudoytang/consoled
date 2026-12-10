@@ -6,6 +6,9 @@ filesystem in memory and has no network device. Reset VM destroys the emulator
 instance and boots the original image. Each VM supports one active terminal
 session. After logout, use Reconnect to start a new login on the same VM.
 
+The controls appear during startup and after disconnect. Press
+**Ctrl+Alt+Shift+D** to open them during a session.
+
 Log in as `demo` with password `demo`. This account is created only in the demo
 image and has no administrative access.
 
