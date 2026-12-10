@@ -50,7 +50,9 @@ async function main() {
   try {
     await page.goto(url.href);
     assert(!requested.some(path => path.includes("/vm/")), "VM assets should load on demand");
-    await page.getByRole("button", { name: "Start Demo" }).click();
+    await page.getByRole("link", { name: "Open demo terminal" }).click();
+    assert.equal(page.url(), new URL("demo/", url).href);
+    assert.equal(await page.locator("main").count(), 0, "demo should open directly to the terminal");
     await login();
     await type("uname -a; id; tty");
     await see(/Linux consoled.*i686 GNU\/Linux/);

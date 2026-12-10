@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>consoled demo</title>
+  <link rel="stylesheet" href="../xterm.css">
+  <link rel="stylesheet" href="../app.css">
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <div id="terminal" aria-label="Linux terminal"></div>
+  <footer>
+    <span id="status" role="status">Starting the demo…</span>
+    <span>Login <code>demo</code> / <code>demo</code></span>
+    <button id="start" type="button" hidden>Retry</button>
+    <button id="reset" type="button" disabled>Reset VM</button>
+    <button id="fullscreen" type="button" hidden>Fullscreen</button>
+  </footer>
+  <script src="../xterm.js"></script>
+  <script src="../xterm-addon-fit.js"></script>
+  <script src="../app.js"></script>
+  <script type="module" src="../site.js"></script>
+</body>
+</html>

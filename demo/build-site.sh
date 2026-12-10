@@ -18,8 +18,9 @@ fetch() {
     printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status
 }
 
-mkdir -p "$output/vm"
-cp website/{index.html,site.css,site.js,serial.js} frontend/app.js "$output/"
+mkdir -p "$output/vm" "$output/demo"
+cp website/{index.html,site.css,site.js,serial.js} frontend/{app.js,app.css} "$output/"
+cp website/demo/{index.html,demo.css} "$output/demo/"
 cp frontend/vendor/{xterm.js,xterm-addon-fit.js,xterm.css,LICENSE.xterm,LICENSE.addon-fit} "$output/"
 touch "$output/.nojekyll"
 
