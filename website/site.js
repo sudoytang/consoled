@@ -62,7 +62,7 @@ async function boot() {
       vga_bios: { url: asset("vgabios.bin") },
       bzimage: { url: asset("linux.bin") },
       initrd: { url: asset("guest.cpio.gz") },
-      cmdline: "console=ttyS0,115200 rdinit=/init pnpbios=off panic=-1 quiet",
+      cmdline: "console=ttyS0,115200 rdinit=/init pnpbios=off panic=-1",
       memory_size: 512 * 1024 * 1024,
       uart1: true,
       net_device: { type: "none" },
@@ -73,6 +73,15 @@ async function boot() {
       autostart: true,
     });
     reset.disabled = false;
+    let bootLine = "";
+    vm.add_listener("serial0-output-byte", byte => {
+      if (attempt !== generation) return;
+      if (byte === 10 || bootLine.length === 1024) {
+        console.debug("[guest boot]", bootLine.trimEnd());
+        bootLine = "";
+      }
+      if (byte !== 10) bootLine += String.fromCharCode(byte);
+    });
     bootTimer = setTimeout(() => fail("Linux did not finish booting. Reset the VM to retry."), 180000);
     vm.add_listener("download-progress", progress => {
       if (attempt !== generation) return;
