@@ -63,7 +63,8 @@ its pending input queue at 256 KiB.
 
 [v64](https://github.com/speedyHKjournalist/v64) extends v86 with 64-bit x86
 emulation and keeps the second UART interface. The demo runs one x86-64 CPU
-and uses no guest Ethernet device. The browser continues to use the same
+and uses no guest Ethernet device. The v64 build places the initramfs at
+128 MiB to leave room for Debian’s x86-64 kernel boot workspace. The browser continues to use the same
 terminal and serial protocol.
 
 - [v64 build source and BIOS inputs](https://github.com/speedyHKjournalist/v64/tree/0937c5bde65f49e890de740040a76f2d5d80faea)
