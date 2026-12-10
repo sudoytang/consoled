@@ -14,20 +14,6 @@ let bootTimer;
 let generation = 0;
 let hadSession = false;
 
-function loadEmulator() {
-  if (window.V86) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = new URL("./vm/libv86.js", import.meta.url);
-    script.onload = resolve;
-    script.onerror = () => {
-      script.remove();
-      reject(new Error("Could not load the emulator"));
-    };
-    document.head.append(script);
-  });
-}
-
 function asset(name) {
   return new URL("./vm/" + name, import.meta.url).href;
 }
@@ -65,19 +51,25 @@ async function boot() {
   serial = undefined;
   try {
     await previous?.destroy();
-    await loadEmulator();
+    const { V86 } = await import("./vm/libv86.mjs");
     if (attempt !== generation) return;
-    vm = new window.V86({
+    vm = new V86({
+      cpu_type: "x86_64",
+      acpi: true,
+      graphics_adapter: "bochs_vga",
       wasm_path: asset("v86.wasm"),
       bios: { url: asset("seabios.bin") },
       vga_bios: { url: asset("vgabios.bin") },
       bzimage: { url: asset("linux.bin") },
       initrd: { url: asset("guest.cpio.gz") },
       cmdline: "console=ttyS0,115200 rdinit=/init pnpbios=off panic=-1 quiet",
-      memory_size: 384 * 1024 * 1024,
+      memory_size: 512 * 1024 * 1024,
       uart1: true,
       net_device: { type: "none" },
-      disable_audio: true,
+      audio_device: "none",
+      disable_keyboard: true,
+      disable_mouse: true,
+      disable_speaker: true,
       autostart: true,
     });
     reset.disabled = false;

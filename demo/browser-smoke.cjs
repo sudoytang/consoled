@@ -57,9 +57,12 @@ async function main() {
     await login();
     assert.equal(await controls.count(), 0, "controls should be hidden during the session");
     await type("uname -a; id; tty");
-    await see(/Linux consoled.*i686 GNU\/Linux/);
+    await see(/Linux consoled.*x86_64 GNU\/Linux/);
     await see(/uid=1000\(demo\)/);
     await see(/\/dev\/pts\/\d+/);
+
+    await type(`ps -C consoled -o pid=,args= | while read -r pid args; do case "$args" in *'--internal-role local-child'*) awk '$1=="Seccomp:" && $2==2 {print "FILTER_" $2 "_ACTIVE"}' /proc/"$pid"/status;; esac; done`);
+    await see(/FILTER_2_ACTIVE/);
 
     const before = await measure("BEFORE_");
     await page.setViewportSize({ width: 740, height: 680 });
