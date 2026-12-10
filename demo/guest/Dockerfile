@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 ARG DEBIAN_SNAPSHOT=20261201T000000Z
 
-FROM --platform=linux/amd64 rust:1.83-bookworm AS build
+FROM --platform=$BUILDPLATFORM rust:1.83-bookworm AS build
 ARG DEBIAN_SNAPSHOT
 RUN rm -f /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list \
     && printf 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/%s/ bookworm main\n' \
@@ -32,7 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && useradd --create-home --shell /bin/bash demo \
     && chpasswd --encrypted < /tmp/demo-shadow \
     && chage -d 20000 demo && chage -d 20000 consoled \
-    && install -d -m 0755 /var/empty /usr/local/lib/consoled /proc /sys /dev \
+    && install -d -m 0755 /var/empty /usr/local/lib/consoled \
     && rm -f /etc/nologin /tmp/demo-shadow
 COPY --from=build /src/target/i686-unknown-linux-gnu/release/consoled /usr/local/sbin/consoled
 COPY --chmod=755 demo/guest/init /init
