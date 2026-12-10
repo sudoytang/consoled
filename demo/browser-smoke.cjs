@@ -1,0 +1,103 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+async function main() {
+  const url = new URL(process.argv[2] ?? "http://127.0.0.1:8000/");
+  const browser = await chromium.launch({
+    executablePath: process.env.CONSOLED_CHROMIUM || undefined,
+  });
+  const page = await browser.newPage({ viewport: { width: 1120, height: 850 } });
+  const unexpected = [];
+  const requested = [];
+  page.on("request", request => {
+    const resource = new URL(request.url());
+    if (resource.protocol === "blob:") return;
+    requested.push(resource.pathname);
+    if (resource.origin !== url.origin || !resource.pathname.startsWith(url.pathname)) {
+      unexpected.push(request.url());
+    }
+  });
+  page.on("websocket", socket => unexpected.push(socket.url()));
+  page.on("pageerror", error => unexpected.push(error.message));
+  page.setDefaultTimeout(30000);
+
+  const rows = ".xterm-rows";
+  const screen = page.locator(rows);
+  const prompt = /demo@consoled:[^$]*\$/;
+  async function see(text, timeout = 30000) {
+    await page.waitForFunction(({ rows, pattern }) =>
+      new RegExp(pattern).test(document.querySelector(rows)?.innerText ?? ""),
+    { rows, pattern: text.source }, { timeout });
+  }
+  async function type(line) {
+    await page.keyboard.type(line);
+    await page.keyboard.press("Enter");
+  }
+  async function login() {
+    await see(/consoled login:/, 175000);
+    await type("demo");
+    await see(/Password:/);
+    await type("demo");
+    await see(prompt);
+  }
+  async function measure(tag) {
+    await type(`printf '${tag}%s_END\\n' "$(stty size)"`);
+    const dimensions = new RegExp(`${tag}(\\d+ \\d+)_END`);
+    await see(dimensions);
+    return (await screen.innerText()).match(dimensions)[1];
+  }
+
+  try {
+    await page.goto(url.href);
+    assert(!requested.some(path => path.includes("/vm/")), "VM assets should load on demand");
+    await page.getByRole("button", { name: "Start Demo" }).click();
+    await login();
+    await type("uname -a; id; tty");
+    await see(/Linux consoled.*i686 GNU\/Linux/);
+    await see(/uid=1000\(demo\)/);
+    await see(/\/dev\/pts\/\d+/);
+
+    const before = await measure("BEFORE_");
+    await page.setViewportSize({ width: 740, height: 680 });
+    const after = await measure("AFTER_");
+    assert.notEqual(before, after, "guest PTY did not resize");
+
+    await type("sleep 100");
+    await see(/sleep 100/);
+    await page.keyboard.press("Control+c");
+    await type("printf 'CTRL_EXIT_%s_END\\n' \"$?\"");
+    await see(/CTRL_EXIT_130_END/);
+
+    await type("top");
+    await see(/Tasks:/);
+    await page.keyboard.press("q");
+    await see(prompt);
+    await type("tmux new-session -d -s consoled-test && tmux kill-session -t consoled-test && printf 'TMUX_%s_END\\n' OK");
+    await see(/TMUX_OK_END/);
+
+    await type("touch ~/consoled-test");
+    await type("exit");
+    await page.getByRole("button", { name: "Reconnect" }).click();
+    await login();
+    await type("test -f ~/consoled-test && printf 'STATE_%s_END\\n' KEPT");
+    await see(/STATE_KEPT_END/);
+
+    await page.getByRole("button", { name: "Reset VM" }).click();
+    await login();
+    await type("test ! -e ~/consoled-test && printf 'RESET_%s_END\\n' CLEAN");
+    await see(/RESET_CLEAN_END/);
+    assert.deepEqual(unexpected, []);
+    console.log(`Browser smoke passed. PTY resized from ${before} to ${after}; requests stayed local.`);
+  } catch (error) {
+    console.error(await page.locator("#status").innerText(), await screen.allTextContents());
+    console.error("Unexpected requests or JS errors", unexpected);
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

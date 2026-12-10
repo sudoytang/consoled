@@ -182,3 +182,8 @@ features. For a public bind address:
 
 xterm.js (`@xterm/xterm` 5.5.0) and `@xterm/addon-fit` 0.10.0 are vendored
 under `frontend/vendor/` (MIT).
+
+## Browser-local demo
+
+The static project site can boot Linux and run consoled in your browser.
+See [Browser-local Linux demo](docs/DEMO.md) for build, hosting, and transport details.

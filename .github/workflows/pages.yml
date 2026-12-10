@@ -1,0 +1,73 @@
+name: Browser demo
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.83.0
+      - run: cargo test --locked --features browser-demo
+      - uses: docker/setup-buildx-action@v4
+      - name: Build Linux guest
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: demo/guest/Dockerfile
+          platforms: linux/386
+          tags: consoled-demo-guest
+          load: true
+          provenance: false
+          cache-from: type=gha,scope=browser-demo-guest
+          cache-to: type=gha,scope=browser-demo-guest,mode=max
+      - name: Assemble static site
+        env:
+          CONSOLED_GUEST_IMAGE: consoled-demo-guest
+        run: demo/build-site.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify the deployed layout in Chromium
+        run: |
+          browser_deps="$RUNNER_TEMP/consoled-browser"
+          npm install --prefix "$browser_deps" --no-save playwright@1.62.1
+          "$browser_deps/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          mkdir -p "$RUNNER_TEMP/consoled-site"
+          ln -s "$PWD/dist" "$RUNNER_TEMP/consoled-site/consoled"
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory "$RUNNER_TEMP/consoled-site" &
+          trap 'kill "$!"' EXIT
+          for attempt in {1..20}; do
+            curl -fsS http://127.0.0.1:8000/consoled/ -o /dev/null && break
+            sleep 1
+          done
+          NODE_PATH="$browser_deps/node_modules" node demo/browser-smoke.cjs http://127.0.0.1:8000/consoled/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: site
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages

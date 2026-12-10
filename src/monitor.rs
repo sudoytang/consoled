@@ -16,6 +16,15 @@ use crate::pty::spawn_login;
 use crate::session::{self, waitpid_nonblock};
 
 pub fn run(cfg: Config, client_fd: RawFd, peer: String) -> Result<()> {
+    run_with_child(cfg, client_fd, peer, "child")
+}
+
+#[cfg(feature = "browser-demo")]
+pub fn run_local(cfg: Config, client_fd: RawFd) -> Result<()> {
+    run_with_child(cfg, client_fd, "127.0.0.1:0".into(), "local-child")
+}
+
+fn run_with_child(cfg: Config, client_fd: RawFd, peer: String, child_role: &str) -> Result<()> {
     linux::install_shutdown_handler()?;
 
     let (mon_ipc, child_ipc) = UnixStream::pair()?;
@@ -27,7 +36,7 @@ pub fn run(cfg: Config, client_fd: RawFd, peer: String) -> Result<()> {
     let mut cmd = Command::new(exe);
     cfg.push_reexec_args(&mut cmd);
     cmd.arg("--internal-role")
-        .arg("child")
+        .arg(child_role)
         .arg("--client-fd")
         .arg(client_fd.to_string())
         .arg("--ipc-fd")

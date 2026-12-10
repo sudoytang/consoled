@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light dark;
+  --page: #f5f4ef;
+  --ink: #24251f;
+  --muted: #53594e;
+  --line: #cdd0c4;
+  --accent: #285939;
+  --code: #e8ebe1;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #161a16;
+    --ink: #f0f2eb;
+    --muted: #b8c0b3;
+    --line: #3e4b3e;
+    --accent: #a4d5a9;
+    --code: #212a22;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--page); }
+main { max-width: 72rem; margin: auto; padding: 0 clamp(1rem, 5vw, 4rem) 4rem; }
+header { border-bottom: 1px solid var(--line); padding: 1.25rem 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+nav { display: flex; gap: clamp(.8rem, 3vw, 2rem); }
+a { color: var(--accent); text-underline-offset: .2em; }
+.wordmark { color: var(--ink); font: 700 1.1rem/1.5 ui-monospace, monospace; text-decoration: none; }
+h1 { font-size: clamp(2.3rem, 6vw, 4.4rem); line-height: 1.03; letter-spacing: -.05em; margin: 2.8rem 0 0; }
+h2 { line-height: 1.2; margin: 0; letter-spacing: -.025em; }
+p { max-width: 72ch; color: var(--muted); }
+.intro { font-size: 1.14rem; }
+section { margin-top: 2.5rem; }
+.console { background: #121912; color: #e4eee3; border: 1px solid #405340; border-radius: .75rem; overflow: hidden; }
+.toolbar, .credentials { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding: .75rem 1rem; }
+button { color: #e4eee3; background: #233326; border: 1px solid #58705b; border-radius: .35rem; padding: .35rem .65rem; font: inherit; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+#start:not(:disabled) { color: #122416; background: #a8deb0; }
+#status { margin-inline-start: auto; color: #b9cbb9; }
+#terminal { background: #000; height: clamp(18rem, 51vh, 32rem); padding: .7rem; overflow: hidden; }
+#terminal .xterm { height: 100%; }
+.credentials { font-size: .86rem; color: #b9cbb9; }
+.credentials code { color: #fff; }
+.console:fullscreen { display: flex; flex-direction: column; border: 0; }
+.console:fullscreen #terminal { flex: 1; min-height: 0; }
+pre { padding: 1rem; overflow-x: auto; color: var(--ink); background: var(--code); border-radius: .5rem; }

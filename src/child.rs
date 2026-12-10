@@ -1,6 +1,5 @@
 use std::net::SocketAddr;
-use std::os::fd::{AsRawFd, FromRawFd, RawFd};
-use std::os::unix::net::UnixStream;
+use std::os::fd::{FromRawFd, RawFd};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -14,10 +13,10 @@ use tokio_rustls::TlsAcceptor;
 use crate::config::Config;
 use crate::error::Result;
 use crate::http::{self, HttpState, WsStream};
-use crate::ipc::{self, StartSessionRequest, StartStatus};
 use crate::privilege;
 use crate::session::ExitReason;
-use crate::websocket;
+use crate::transport::run_console;
+use crate::websocket::WebSocketTransport;
 
 pub fn run(cfg: Config, client_fd: RawFd, ipc_fd: RawFd, peer: SocketAddr) -> Result<()> {
     let tls = http::tls_server_config(&cfg)?;
@@ -72,7 +71,7 @@ async fn child_main(
     });
 
     let reason = match upgrade_rx.await {
-        Ok(ws) => match run_console(&cfg, ws, ipc_fd, peer).await {
+        Ok(ws) => match run_console(&cfg, WebSocketTransport(ws), ipc_fd, peer).await {
             Ok(r) => r,
             Err(e) => {
                 tracing::error!("console session error: {e}");
@@ -94,49 +93,4 @@ async fn child_main(
         );
     }
     Ok(())
-}
-
-async fn run_console(
-    cfg: &Config,
-    ws: WsStream,
-    ipc_fd: RawFd,
-    peer: SocketAddr,
-) -> Result<ExitReason> {
-    let (ws, resize) = match websocket::wait_initial_resize(ws, cfg.initial_resize_timeout).await {
-        Ok(v) => v,
-        Err((_, reason)) => return Ok(reason),
-    };
-
-    let ipc_fd_copy = ipc_fd;
-    let ip = peer.ip().to_string();
-    let started = tokio::task::spawn_blocking(move || {
-        let mut ipc = unsafe { UnixStream::from_raw_fd(ipc_fd_copy) };
-        ipc::send_request(
-            &mut ipc,
-            &StartSessionRequest {
-                resize,
-                client_ip: ip,
-            },
-        )?;
-        let (status, fd) = ipc::recv_reply_with_fd(&ipc)?;
-        let _ = ipc;
-        if status != StartStatus::Ok {
-            return Err(crate::error::Error::msg("monitor refused session"));
-        }
-        fd.ok_or_else(|| crate::error::Error::msg("monitor sent no pty fd"))
-    })
-    .await
-    .map_err(|e| crate::error::Error::msg(format!("ipc task: {e}")))?;
-
-    let master = match started {
-        Ok(fd) => fd,
-        Err(e) => {
-            tracing::error!("start session failed: {e}");
-            return Ok(ExitReason::SessionSetupFailed);
-        }
-    };
-
-    crate::linux::set_nonblocking(master.as_raw_fd(), true)?;
-    let pty = tokio::io::unix::AsyncFd::new(master)?;
-    Ok(websocket::pump(ws, pty, cfg).await)
 }
