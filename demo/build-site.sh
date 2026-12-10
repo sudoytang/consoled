@@ -25,20 +25,28 @@ cp frontend/vendor/{xterm.js,xterm-addon-fit.js,xterm.css,LICENSE.xterm,LICENSE.
 touch "$output/.nojekyll"
 
 v64_revision=0937c5bde65f49e890de740040a76f2d5d80faea
-v64_assets=${CONSOLED_V64_ASSETS:-"$work/v64-assets"}
-if [[ ! -f "$v64_assets/$v64_revision/libv86.mjs" ]]; then
+v64_assets=${CONSOLED_V64_ASSETS:-"$work/v64-assets"}/"$v64_revision"
+v64_patch="$PWD/demo/v64-initrd.patch"
+v64_patch_digest=$(sha256sum "$v64_patch" | cut -d ' ' -f 1)
+v64_bundle="$v64_assets/libv86-$v64_patch_digest.mjs"
+if [[ ! -f "$v64_bundle" ]]; then
     git init -q "$work/v64"
     git -C "$work/v64" fetch --quiet --depth 1 https://github.com/speedyHKjournalist/v64.git "$v64_revision"
     git -C "$work/v64" checkout --quiet --detach FETCH_HEAD
-    make -C "$work/v64" -j2 DEVICE_PLUGINS=build/v86-bochs-vga.js \
-        build/libv86.mjs build/v86.wasm build/v86-fallback.wasm
-    mkdir -p "$v64_assets/$v64_revision"
-    cp "$work/v64/build/"{v86.wasm,v86-fallback.wasm,v86-bochs-vga.js} "$v64_assets/$v64_revision/"
-    cp "$work/v64/bios/"{seabios.bin,vgabios.bin} "$v64_assets/$v64_revision/"
-    cp "$work/v64/LICENSE" "$v64_assets/$v64_revision/LICENSE.v64"
-    cp "$work/v64/build/libv86.mjs" "$v64_assets/$v64_revision/"
+    git -C "$work/v64" apply --unidiff-zero "$v64_patch"
+    mkdir -p "$v64_assets"
+    if [[ ! -f "$v64_assets/v86.wasm" || ! -f "$v64_assets/v86-fallback.wasm" ]]; then
+        make -C "$work/v64" -j2 build/v86.wasm build/v86-fallback.wasm
+        cp "$work/v64/build/"{v86.wasm,v86-fallback.wasm} "$v64_assets/"
+    fi
+    make -C "$work/v64" DEVICE_PLUGINS=build/v86-bochs-vga.js build/libv86.mjs
+    cp "$work/v64/build/v86-bochs-vga.js" "$v64_assets/"
+    cp "$work/v64/bios/"{seabios.bin,vgabios.bin} "$v64_assets/"
+    cp "$work/v64/LICENSE" "$v64_assets/LICENSE.v64"
+    cp "$work/v64/build/libv86.mjs" "$v64_bundle"
 fi
-cp "$v64_assets/$v64_revision/"* "$output/vm/"
+cp "$v64_assets/"{v86.wasm,v86-fallback.wasm,v86-bochs-vga.js,seabios.bin,vgabios.bin,LICENSE.v64} "$output/vm/"
+cp "$v64_bundle" "$output/vm/libv86.mjs"
 kernel=pool/main/l/linux-signed-amd64/linux-image-6.1.0-50-amd64_6.1.176-1_amd64.deb
 kernel_digest=7b5597492a0a65aee61985a492e6bcc3f2cde830072a0e3b3d8c7e1b90279bd3
 fetch "https://deb.debian.org/debian/$kernel" "$kernel_digest" "$work/kernel.deb" ||
