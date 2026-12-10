@@ -8,6 +8,7 @@ async function main() {
   });
   const page = await browser.newPage({ viewport: { width: 1120, height: 850 } });
   const unexpected = [];
+  const bootLog = [];
   const requested = [];
   page.on("request", request => {
     const resource = new URL(request.url());
@@ -16,6 +17,11 @@ async function main() {
     if (resource.origin !== url.origin || !resource.pathname.startsWith(url.pathname)) {
       unexpected.push(request.url());
     }
+  });
+  page.on("console", message => {
+    if (!message.text().startsWith("[guest boot]")) return;
+    bootLog.push(message.text());
+    if (bootLog.length > 80) bootLog.shift();
   });
   page.on("websocket", socket => unexpected.push(socket.url()));
   page.on("pageerror", error => unexpected.push(error.message));
@@ -102,6 +108,7 @@ async function main() {
   } catch (error) {
     console.error(await page.locator("#status").innerText(), await screen.allTextContents());
     console.error("Unexpected requests or JS errors", unexpected);
+    console.error(bootLog.join("\n"));
     throw error;
   } finally {
     await browser.close();
