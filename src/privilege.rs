@@ -1,9 +1,7 @@
-#[cfg(not(target_arch = "x86"))]
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 
 use nix::unistd::{chroot, setgid, setgroups, setuid, Gid, Uid, User};
-#[cfg(not(target_arch = "x86"))]
 use seccompiler::{
     apply_filter, SeccompAction, SeccompCmpArgLen, SeccompCmpOp, SeccompCondition, SeccompFilter,
     SeccompRule, TargetArch,
@@ -71,7 +69,6 @@ fn set_no_new_privs() -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_arch = "x86"))]
 fn target_arch() -> Result<TargetArch> {
     #[cfg(target_arch = "x86_64")]
     {
@@ -87,7 +84,6 @@ fn target_arch() -> Result<TargetArch> {
     ))
 }
 
-#[cfg(not(target_arch = "x86"))]
 fn allow(sys: i64) -> (i64, Vec<SeccompRule>) {
     (sys, Vec::new())
 }
@@ -99,7 +95,6 @@ fn allow(sys: i64) -> (i64, Vec<SeccompRule>) {
 /// file. `openat` is not in the seccomp allowlist, so the child would be
 /// killed with SIGSYS at a timing-dependent point (e.g. when tokio's
 /// blocking pool grows). Fixing `M_ARENA_MAX` up front skips that path.
-#[cfg(not(target_arch = "x86"))]
 fn cap_malloc_arenas() {
     #[cfg(target_env = "gnu")]
     unsafe {
@@ -107,7 +102,6 @@ fn cap_malloc_arenas() {
     }
 }
 
-#[cfg(not(target_arch = "x86"))]
 fn apply_seccomp() -> Result<()> {
     cap_malloc_arenas();
     let mut rules: BTreeMap<i64, Vec<SeccompRule>> = [
@@ -216,7 +210,6 @@ fn apply_seccomp() -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_arch = "x86"))]
 fn ioctl_allowlist() -> Result<Vec<SeccompRule>> {
     let reqs = [
         libc::TIOCSWINSZ,
@@ -234,11 +227,4 @@ fn ioctl_allowlist() -> Result<Vec<SeccompRule>> {
         out.push(rule);
     }
     Ok(out)
-}
-
-#[cfg(target_arch = "x86")]
-fn apply_seccomp() -> Result<()> {
-    Err(Error::Privilege(
-        "seccomp filter is unavailable on i686".into(),
-    ))
 }

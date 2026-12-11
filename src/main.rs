@@ -32,15 +32,6 @@ fn main() {
 fn try_main() -> Result<()> {
     init_tracing();
     let args = Args::parse();
-    #[cfg(all(target_arch = "x86", feature = "browser-demo"))]
-    if !matches!(
-        args.internal_role,
-        Some(Role::LocalMonitor | Role::LocalChild)
-    ) {
-        return Err(error::Error::msg(
-            "i686 demo builds only support the local guest transport",
-        ));
-    }
     let cfg = Config::from_args(&args)?;
     match args.internal_role.unwrap_or(Role::Listener) {
         Role::Listener => listener::run(cfg),
