@@ -14,9 +14,9 @@ image and has no administrative access.
 
 ## Build and serve
 
-On an x86-64 Linux host with Docker Buildx, curl, dpkg-deb, Python 3, make, Clang,
-Java, Node.js 24 and a current stable Rust toolchain with the
-`wasm32-unknown-unknown` target:
+On an x86-64 Linux host with Docker Buildx, curl, dpkg-deb and Python 3, run
+the commands below. Docker builds v64 with Node.js, Clang, Java and Rust
+with the WebAssembly target, and builds consoled in a separate guest image.
 
 ```sh
 demo/build-site.sh

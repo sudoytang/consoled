@@ -29,34 +29,29 @@ jobs:
           provenance: false
           cache-from: type=gha,scope=browser-demo-v64-guest
           cache-to: type=gha,scope=browser-demo-v64-guest,mode=max
-      - uses: actions/setup-node@v6
+      - name: Build v64 WebAssembly assets
+        uses: docker/build-push-action@v7
         with:
-          node-version: 24
-      - name: Set up the v64 compiler
-        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-      - uses: actions/cache/restore@v5
-        id: v64-cache
-        with:
-          path: ${{ runner.temp }}/consoled-v64-assets
-          key: v64-assets-${{ runner.os }}-${{ hashFiles('demo/build-site.sh', 'demo/v64-initrd.patch') }}
-          restore-keys: v64-assets-${{ runner.os }}-
+          context: .
+          file: demo/v64.Dockerfile
+          platforms: linux/amd64
+          outputs: type=local,dest=${{ runner.temp }}/consoled-v64-assets
+          cache-from: type=gha,scope=browser-demo-v64-emulator
+          cache-to: type=gha,scope=browser-demo-v64-emulator,mode=max
       - name: Assemble static site
         env:
-          RUSTUP_TOOLCHAIN: stable
           CONSOLED_V64_ASSETS: ${{ runner.temp }}/consoled-v64-assets
           CONSOLED_GUEST_IMAGE: consoled-demo-guest
         run: demo/build-site.sh
-      - uses: actions/cache/save@v5
-        if: steps.v64-cache.outputs.cache-hit != 'true'
-        with:
-          path: ${{ runner.temp }}/consoled-v64-assets
-          key: ${{ steps.v64-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/experiment/v64'
         with:
           name: consoled-v64-site
           path: dist
           include-hidden-files: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Verify the deployed layout in Chromium
         run: |
           browser_deps="$RUNNER_TEMP/consoled-browser"
