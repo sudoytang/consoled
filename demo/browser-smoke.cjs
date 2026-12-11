@@ -28,13 +28,11 @@ async function main() {
   page.setDefaultTimeout(30000);
 
   const rows = ".xterm-rows";
-  const demo = page.frameLocator('iframe[title="consoled demo terminal"]');
-  const screen = demo.locator(rows);
-  const controls = demo.getByRole("region", { name: "Demo controls" });
-  let frame;
+  const screen = page.locator(rows);
+  const controls = page.getByRole("group", { name: "Demo controls" });
   const prompt = /demo@consoled:[^$]*\$/;
   async function see(text, timeout = 30000) {
-    await frame.waitForFunction(({ rows, pattern }) =>
+    await page.waitForFunction(({ rows, pattern }) =>
       new RegExp(pattern).test(document.querySelector(rows)?.innerText ?? ""),
     { rows, pattern: text.source }, { timeout });
   }
@@ -58,15 +56,20 @@ async function main() {
 
   try {
     await page.goto(url.href);
-    const start = demo.getByRole("button", { name: "Start demo" });
+    const start = controls.getByRole("button", { name: "Start demo" });
     await start.waitFor();
     assert(!requested.some(path => path.includes("/vm/")), "VM assets should load on demand");
-    frame = page.frame({ url: new URL("demo/?embed", url).href });
-    assert(frame, "the demo should load inside the introduction page");
+    assert.equal(await page.locator("iframe").count(), 0);
+    assert.equal((await page.request.get(new URL("demo/", url).href)).status(), 404);
+    assert.match(await controls.innerText(), /Login demo \/ demo/);
+    const terminal = page.getByRole("region", { name: "Linux terminal" });
+    const radius = await terminal.evaluate(element => getComputedStyle(element).borderRadius);
+    assert.equal(radius, "0px", "the terminal should have square corners");
     await start.click();
     await login();
     assert.equal(page.url(), url.href);
-    assert.equal(await controls.count(), 0, "controls should be hidden during the session");
+    assert(await controls.isVisible(), "controls should stay visible during the session");
+    assert.doesNotMatch(await screen.innerText(), /Demo login:/);
     await type("uname -a; id; tty");
     await see(/Linux consoled.*x86_64 GNU\/Linux/);
     await see(/uid=1000\(demo\)/);
@@ -95,23 +98,19 @@ async function main() {
 
     await type("touch ~/consoled-test");
     await type("exit");
-    await demo.getByRole("button", { name: "Reconnect" }).click();
+    await controls.getByRole("button", { name: "Reconnect" }).click();
     await login();
     await type("test -f ~/consoled-test && printf 'STATE_%s_END\\n' KEPT");
     await see(/STATE_KEPT_END/);
 
-    await page.keyboard.press("Control+Alt+Shift+d");
-    await demo.getByRole("button", { name: "Close controls" }).click();
-    assert.equal(await controls.count(), 0, "closing controls should return to the full terminal");
-    await page.keyboard.press("Control+Alt+Shift+d");
-    await demo.getByRole("button", { name: "Reset VM" }).click();
+    await controls.getByRole("button", { name: "Reset VM" }).click();
     await login();
     await type("test ! -e ~/consoled-test && printf 'RESET_%s_END\\n' CLEAN");
     await see(/RESET_CLEAN_END/);
     assert.deepEqual(unexpected, []);
     console.log(`Browser smoke passed. PTY resized from ${before} to ${after}; requests stayed local.`);
   } catch (error) {
-    if (frame) console.error(await demo.locator("#status").allTextContents(), await screen.allTextContents());
+    console.error(await page.locator("#status").allTextContents(), await screen.allTextContents());
     console.error("Unexpected requests or JS errors", unexpected);
     console.error(bootLog.join("\n"));
     throw error;

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="consoled is a web-native Linux console. Try a real Linux session in your browser.">
   <title>consoled — A web-native Linux console</title>
+  <link rel="stylesheet" href="./xterm.css">
   <link rel="stylesheet" href="./site.css">
 </head>
 <body>
@@ -18,8 +19,17 @@
     <section id="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Try consoled</h2>
       <p>A real Linux kernel and consoled daemon run inside your browser. Resetting the VM clears its filesystem changes.</p>
-      <iframe class="demo-terminal" src="./demo/?embed" title="consoled demo terminal" allowfullscreen></iframe>
-      <p><a href="./demo/">Open full-page terminal →</a></p>
+      <div class="demo-console">
+        <div class="demo-toolbar" role="group" aria-label="Demo controls">
+          <span id="status" role="status">Ready to start</span>
+          <span>Login <code>demo</code> / <code>demo</code></span>
+          <div class="demo-actions">
+            <button id="start" type="button">Start demo</button>
+            <button id="reset" type="button" hidden>Reset VM</button>
+          </div>
+        </div>
+        <div id="terminal" class="demo-terminal" role="region" aria-label="Linux terminal"></div>
+      </div>
     </section>
     <section id="install" aria-labelledby="install-title">
       <h2 id="install-title">Run on your Linux host</h2>
@@ -33,5 +43,9 @@ sudo target/release/consoled --cert cert.pem --key key.pem \
       <p><a href="https://github.com/sudoytang/consoled#readme">Read the full setup guide ↗</a></p>
     </section>
   </main>
+  <script src="./xterm.js"></script>
+  <script src="./xterm-addon-fit.js"></script>
+  <script src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
 </body>
 </html>

@@ -3,10 +3,6 @@ import { SerialTransport } from "./serial.js";
 const start = document.getElementById("start");
 const reset = document.getElementById("reset");
 const status = document.getElementById("status");
-const fullscreen = document.getElementById("fullscreen");
-const controls = document.getElementById("demo-controls");
-const dismiss = document.getElementById("dismiss");
-const panel = document.documentElement;
 let vm;
 let serial;
 let terminal;
@@ -20,18 +16,6 @@ function asset(name) {
 
 function showStatus(value) {
   status.textContent = value;
-  controls.hidden = value === "Connected";
-  dismiss.hidden = controls.hidden || !serial?.open;
-}
-
-function connect() {
-  terminal.writeln("Demo login: demo / demo  |  Ctrl+Alt+Shift+D: demo controls");
-  terminal.attach(serial);
-}
-
-function hideControls() {
-  controls.hidden = true;
-  terminal.focus();
 }
 
 async function boot() {
@@ -98,7 +82,7 @@ async function boot() {
       if (attempt !== generation) return;
       if (!hadSession) {
         hadSession = true;
-        connect();
+        terminal.attach(serial);
       } else {
         showStatus("Ready to reconnect");
         start.textContent = "Reconnect";
@@ -125,36 +109,9 @@ start.addEventListener("click", () => {
   if (hadSession && serial) {
     start.disabled = true;
     start.hidden = true;
-    connect();
+    terminal.attach(serial);
   } else {
     boot();
   }
 });
 reset.addEventListener("click", boot);
-dismiss.addEventListener("click", hideControls);
-window.addEventListener("keydown", event => {
-  if (!serial?.open || event.repeat || event.code !== "KeyD" ||
-      !event.ctrlKey || !event.altKey || !event.shiftKey || event.metaKey) return;
-  event.preventDefault();
-  event.stopPropagation();
-  if (controls.hidden) {
-    controls.hidden = false;
-    dismiss.hidden = false;
-    dismiss.focus();
-  } else {
-    hideControls();
-  }
-}, { capture: true });
-if (panel.requestFullscreen) {
-  fullscreen.hidden = false;
-  fullscreen.addEventListener("click", async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await panel.requestFullscreen();
-    } catch {
-      status.textContent = "Fullscreen is unavailable";
-    }
-  });
-}
-
-if (!new URLSearchParams(location.search).has("embed")) boot();

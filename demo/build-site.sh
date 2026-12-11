@@ -19,9 +19,8 @@ fetch() {
 }
 
 site="$work/site"
-mkdir -p "$site/vm" "$site/demo"
-cp website/{index.html,site.css,site.js,serial.js} frontend/{app.js,app.css} "$site/"
-cp website/demo/{index.html,demo.css} "$site/demo/"
+mkdir -p "$site/vm"
+cp website/{index.html,site.css,site.js,serial.js} frontend/app.js "$site/"
 cp frontend/vendor/{xterm.js,xterm-addon-fit.js,xterm.css,LICENSE.xterm,LICENSE.addon-fit} "$site/"
 touch "$site/.nojekyll"
 
@@ -46,4 +45,9 @@ container=$(docker create --platform linux/amd64 "$image")
 docker export "$container" -o "$work/rootfs.tar"
 python3 demo/guest/pack.py "$work/rootfs.tar" "$site/vm/guest.cpio.gz"
 cp -a "$site/." "$output/"
+if [[ -f "$output/demo/index.html" && ! -L "$output/demo" ]] &&
+    grep -Fq '<title>consoled demo</title>' "$output/demo/index.html"; then
+    rm -f "$output/demo/index.html" "$output/demo/demo.css"
+    rmdir "$output/demo" 2>/dev/null || true
+fi
 du -h "$output"/vm/*
