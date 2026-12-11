@@ -1,7 +1,8 @@
 # Browser-local Linux demo
 
 The project site boots an x86-64 Debian guest in v64. Chromium downloads the
-emulator, BIOS, Linux kernel and initramfs when you open the terminal at `demo/`. The VM keeps its
+emulator, BIOS, Linux kernel and initramfs when you click **Start demo** in the
+embedded terminal or open the full-page terminal at `demo/`. The VM keeps its
 filesystem in memory and has no network device. Reset VM destroys the emulator
 instance and boots the original image. Each VM supports one active terminal
 session. After logout, use Reconnect to start a new login on the same VM.
@@ -23,7 +24,8 @@ demo/build-site.sh
 python3 -m http.server 8000 --directory dist
 ```
 
-Open http://localhost:8000 and follow **Open demo terminal**, or open http://localhost:8000/demo/ directly. All URLs within the site are
+Open http://localhost:8000 and click **Start demo** in the embedded terminal, or
+open http://localhost:8000/demo/ directly. All URLs within the site are
 relative, so the directory also works at a GitHub Pages repository path. Serve
 `v86.wasm` as `application/wasm`. The emulator uses WebAssembly in a single
 browser context and does not need cross-origin isolation.

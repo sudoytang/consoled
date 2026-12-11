@@ -28,11 +28,13 @@ async function main() {
   page.setDefaultTimeout(30000);
 
   const rows = ".xterm-rows";
-  const screen = page.locator(rows);
-  const controls = page.getByRole("region", { name: "Demo controls" });
+  const demo = page.frameLocator('iframe[title="consoled demo terminal"]');
+  const screen = demo.locator(rows);
+  const controls = demo.getByRole("region", { name: "Demo controls" });
+  let frame;
   const prompt = /demo@consoled:[^$]*\$/;
   async function see(text, timeout = 30000) {
-    await page.waitForFunction(({ rows, pattern }) =>
+    await frame.waitForFunction(({ rows, pattern }) =>
       new RegExp(pattern).test(document.querySelector(rows)?.innerText ?? ""),
     { rows, pattern: text.source }, { timeout });
   }
@@ -56,11 +58,14 @@ async function main() {
 
   try {
     await page.goto(url.href);
+    const start = demo.getByRole("button", { name: "Start demo" });
+    await start.waitFor();
     assert(!requested.some(path => path.includes("/vm/")), "VM assets should load on demand");
-    await page.getByRole("link", { name: "Open demo terminal" }).click();
-    assert.equal(page.url(), new URL("demo/", url).href);
-    assert.equal(await page.locator("main").count(), 0, "demo should open directly to the terminal");
+    frame = page.frame({ url: new URL("demo/?embed", url).href });
+    assert(frame, "the demo should load inside the introduction page");
+    await start.click();
     await login();
+    assert.equal(page.url(), url.href);
     assert.equal(await controls.count(), 0, "controls should be hidden during the session");
     await type("uname -a; id; tty");
     await see(/Linux consoled.*x86_64 GNU\/Linux/);
@@ -90,23 +95,23 @@ async function main() {
 
     await type("touch ~/consoled-test");
     await type("exit");
-    await page.getByRole("button", { name: "Reconnect" }).click();
+    await demo.getByRole("button", { name: "Reconnect" }).click();
     await login();
     await type("test -f ~/consoled-test && printf 'STATE_%s_END\\n' KEPT");
     await see(/STATE_KEPT_END/);
 
     await page.keyboard.press("Control+Alt+Shift+d");
-    await page.getByRole("button", { name: "Close controls" }).click();
+    await demo.getByRole("button", { name: "Close controls" }).click();
     assert.equal(await controls.count(), 0, "closing controls should return to the full terminal");
     await page.keyboard.press("Control+Alt+Shift+d");
-    await page.getByRole("button", { name: "Reset VM" }).click();
+    await demo.getByRole("button", { name: "Reset VM" }).click();
     await login();
     await type("test ! -e ~/consoled-test && printf 'RESET_%s_END\\n' CLEAN");
     await see(/RESET_CLEAN_END/);
     assert.deepEqual(unexpected, []);
     console.log(`Browser smoke passed. PTY resized from ${before} to ${after}; requests stayed local.`);
   } catch (error) {
-    console.error(await page.locator("#status").innerText(), await screen.allTextContents());
+    if (frame) console.error(await demo.locator("#status").allTextContents(), await screen.allTextContents());
     console.error("Unexpected requests or JS errors", unexpected);
     console.error(bootLog.join("\n"));
     throw error;
