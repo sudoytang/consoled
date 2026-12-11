@@ -44,12 +44,6 @@
         };
         next.connect();
       },
-      writeln(line) {
-        term.writeln(line);
-      },
-      focus() {
-        term.focus();
-      },
       reset() {
         transport = undefined;
         term.reset();

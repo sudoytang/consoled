@@ -30,12 +30,34 @@ h2 { line-height: 1.2; margin: 0; letter-spacing: -.025em; }
 p { max-width: 72ch; color: var(--muted); }
 .intro { font-size: 1.14rem; }
 section { margin-top: 2.5rem; }
-.demo-terminal {
-  display: block;
-  width: 100%;
-  height: clamp(22rem, 55vh, 34rem);
+.demo-console {
   border: 1px solid var(--line);
-  border-radius: .5rem;
+}
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .625rem .875rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--code);
+  font-size: .875rem;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.demo-toolbar button { font: inherit; }
+.demo-terminal {
+  position: relative;
+  height: clamp(22rem, 55vh, 34rem);
+  overflow: hidden;
   background: #000;
+}
+.demo-terminal .xterm-viewport {
+  scrollbar-color: #444 #000;
+  scrollbar-width: thin;
 }
 pre { padding: 1rem; overflow-x: auto; color: var(--ink); background: var(--code); border-radius: .5rem; }
