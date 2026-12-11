@@ -72,6 +72,7 @@ async function boot() {
       disable_speaker: true,
       autostart: true,
     });
+    reset.hidden = false;
     reset.disabled = false;
     let bootLine = "";
     vm.add_listener("serial0-output-byte", byte => {
@@ -156,4 +157,4 @@ if (panel.requestFullscreen) {
   });
 }
 
-boot();
+if (!new URLSearchParams(location.search).has("embed")) boot();

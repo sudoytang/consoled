@@ -30,4 +30,12 @@ h2 { line-height: 1.2; margin: 0; letter-spacing: -.025em; }
 p { max-width: 72ch; color: var(--muted); }
 .intro { font-size: 1.14rem; }
 section { margin-top: 2.5rem; }
+.demo-terminal {
+  display: block;
+  width: 100%;
+  height: clamp(22rem, 55vh, 34rem);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: #000;
+}
 pre { padding: 1rem; overflow-x: auto; color: var(--ink); background: var(--code); border-radius: .5rem; }
