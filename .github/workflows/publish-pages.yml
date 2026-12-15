@@ -1,0 +1,113 @@
+name: Publish browser demos
+
+on:
+  workflow_run:
+    workflows: [Browser demo]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+# Every run reconstructs the whole site, so pending publishes can coalesce.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.event == 'pull_request' ||
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Collect main and current open PR builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          from urllib.parse import urlencode
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+
+          def api(path, **params):
+              url = f"repos/{repo}/{path}?{urlencode(params)}"
+              return json.loads(subprocess.check_output(["gh", "api", url]))
+
+
+          def latest_build(branch, sha=None):
+              # Only the build workflow can supply files. Never run downloaded code.
+              params = dict(branch=branch, status="success", per_page=30)
+              if sha:
+                  params.update(event="pull_request", head_sha=sha)
+              runs = api("actions/workflows/pages.yml/runs", **params)["workflow_runs"]
+              for run in runs:
+                  if (run["head_repository"] or {}).get("full_name") != repo:
+                      continue
+                  if sha is None and run["event"] not in ("push", "workflow_dispatch", "schedule"):
+                      continue
+                  artifacts = api(f"actions/runs/{run['id']}/artifacts", name="demo-site")
+                  if any(not a["expired"] for a in artifacts["artifacts"]):
+                      return run["id"]
+              return None
+
+
+          def download(run_id, dest):
+              subprocess.run(["gh", "run", "download", str(run_id), "--repo", repo,
+                              "--name", "demo-site", "--dir", str(dest)], check=True)
+              if not (dest / "index.html").is_file():
+                  raise RuntimeError(f"Missing index.html in run {run_id}")
+              if any(p.is_symlink() for p in dest.rglob("*")):
+                  raise RuntimeError("Unexpected symlink in site")
+
+
+          site = Path("site")
+          main = latest_build("main")
+          if not main:
+              raise SystemExit("Run Browser demo on main to refresh the baseline artifact.")
+          download(main, site)
+          if (site / "pr").exists():
+              raise SystemExit("The pr/ directory is reserved for previews.")
+
+          page = 1
+          while True:
+              pulls = api("pulls", state="open", page=page, per_page=100)
+              for pull in pulls:
+                  head = pull["head"]
+                  if (head["repo"] or {}).get("full_name") != repo:
+                      continue
+                  number = pull["number"]
+                  run_id = latest_build(head["ref"], head["sha"])
+                  if run_id:
+                      download(run_id, site / "pr" / str(number))
+                      print(f"Included PR #{number} from run {run_id}")
+              if len(pulls) < 100:
+                  break
+              page += 1
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages

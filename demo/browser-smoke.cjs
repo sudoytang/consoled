@@ -30,7 +30,8 @@ async function main() {
   const rows = ".xterm-rows";
   const screen = page.locator(rows);
   const controls = page.getByRole("group", { name: "Demo controls" });
-  const prompt = /demo@consoled:[^$]*\$/;
+  // Reconnect may leave prompts from the previous session on screen.
+  const prompt = /demo@consoled:[^$\r\n]*\$\s*$/;
   async function see(text, timeout = 30000) {
     await page.waitForFunction(({ rows, pattern }) =>
       new RegExp(pattern).test(document.querySelector(rows)?.innerText ?? ""),
@@ -41,9 +42,9 @@ async function main() {
     await page.keyboard.press("Enter");
   }
   async function login() {
-    await see(/consoled login:/, 175000);
+    await see(/consoled login:\s*$/, 175000);
     await type("demo");
-    await see(/Password:/);
+    await see(/Password:\s*$/);
     await type("demo");
     await see(prompt);
   }

@@ -2,16 +2,26 @@ name: Browser demo
 
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main, experiment/v64]
+  # Refresh the root site before the default artifact retention period ends.
+  schedule:
+    - cron: '17 4 1 * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Request preview cleanup"
+
   site:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -56,34 +66,24 @@ jobs:
         run: |
           browser_deps="$RUNNER_TEMP/consoled-browser"
           npm install --prefix "$browser_deps" --no-save playwright@1.62.1
-          "$browser_deps/node_modules/.bin/playwright" install --with-deps chromium --only-shell
-          mkdir -p "$RUNNER_TEMP/consoled-site"
-          ln -s "$PWD/dist" "$RUNNER_TEMP/consoled-site/consoled"
+          "$browser_deps/node_modules/.bin/playwright" install chromium --only-shell
+          mount=consoled
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            mount="consoled/pr/${{ github.event.number }}"
+          fi
+          mkdir -p "$RUNNER_TEMP/consoled-site/$(dirname "$mount")"
+          ln -s "$PWD/dist" "$RUNNER_TEMP/consoled-site/$mount"
           python3 -m http.server 8000 --bind 127.0.0.1 --directory "$RUNNER_TEMP/consoled-site" &
           trap 'kill "$!"' EXIT
           for attempt in {1..20}; do
-            curl -fsS http://127.0.0.1:8000/consoled/ -o /dev/null && break
+            curl -fsS http://127.0.0.1:8000/$mount/ -o /dev/null && break
             sleep 1
           done
-          NODE_PATH="$browser_deps/node_modules" node demo/browser-smoke.cjs http://127.0.0.1:8000/consoled/
-      - uses: actions/upload-pages-artifact@v4
-        if: github.ref == 'refs/heads/main'
+          NODE_PATH="$browser_deps/node_modules" node demo/browser-smoke.cjs http://127.0.0.1:8000/$mount/
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
         with:
+          name: demo-site
           path: dist
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: site
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: pages
+          if-no-files-found: error
+          include-hidden-files: true
