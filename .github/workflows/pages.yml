@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, closed]
   push:
     branches: [main, experiment/v64]
+  # Refresh the root site before the default artifact retention period ends.
+  schedule:
+    - cron: '17 4 1 * *'
   workflow_dispatch:
 
 permissions:
